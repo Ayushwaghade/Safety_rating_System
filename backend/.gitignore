@@ -1,0 +1,52 @@
+# =========================
+# Virtual Environments
+# =========================
+venv/
+env/
+.venv/
+Pipfile.lock
+
+# =========================
+# Environment Variables / Secrets
+# =========================
+.env
+.flaskenv
+instance/
+
+# =========================
+# Python Byte-compiled / Cache
+# =========================
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+
+
+# =========================
+# IDEs and Editors
+# =========================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# =========================
+# OS Generated Files
+# =========================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# =========================
+# Logs and temporary files
+# =========================
+*.log
+tmp/
+temp/
