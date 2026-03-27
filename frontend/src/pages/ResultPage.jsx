@@ -6,6 +6,9 @@ import {
   ShieldAlert,
   ShieldCheck,
   Info,
+  ExternalLink,
+  Siren,
+  PlusCircle, // <-- Imported for the Hospital button
 } from "lucide-react";
 
 const ResultPage = ({ result, onNavigate }) => {
@@ -31,7 +34,6 @@ const ResultPage = ({ result, onNavigate }) => {
   }
 
   // Convert the 0-100 score into a 1-5 star rating
-  // e.g., 85/20 = 4.25 -> rounds to 4 stars. 95/20 = 4.75 -> rounds to 5 stars.
   const starRating = Math.max(1, Math.round(result.final_score / 20));
 
   // Dynamic styling based on the AI's safety level
@@ -73,8 +75,20 @@ const ResultPage = ({ result, onNavigate }) => {
   const styles = getLevelStyles(result.safety_level);
   const StatusIcon = styles.icon;
 
+  // Updated Magic Function: Now accepts what to search for (Police or Hospital)
+  const openGoogleMaps = (facilityType) => {
+    const searchQuery = encodeURIComponent(
+      `${facilityType} near ${result.location}`
+    );
+    // Fixed standard Google Maps Search URL
+    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${searchQuery}`;
+
+    // Open in a new tab (or the native Maps app on mobile)
+    window.open(mapsUrl, "_blank", "noopener,noreferrer");
+  };
+
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       {/* Back Button */}
       <button
         onClick={() => onNavigate("rating")}
@@ -86,7 +100,7 @@ const ResultPage = ({ result, onNavigate }) => {
 
       {/* Main Result Card */}
       <div
-        className={`bg-white rounded-2xl shadow-xl border-t-8 ${styles.border} overflow-hidden`}
+        className={`bg-white rounded-2xl shadow-xl border-t-8 ${styles.border} overflow-hidden mb-8`}
       >
         <div
           className={`p-8 ${styles.bg} border-b border-slate-100 text-center`}
@@ -153,6 +167,47 @@ const ResultPage = ({ result, onNavigate }) => {
               </ul>
             </div>
           )}
+        </div>
+      </div>
+
+      {/* UPDATED: Emergency Action Card */}
+      <div className="bg-white rounded-2xl shadow-xl border border-blue-100 p-8 flex flex-col lg:flex-row items-center justify-between gap-6 overflow-hidden relative">
+        {/* Background decorative element */}
+        <div className="absolute -right-8 -top-8 w-32 h-32 bg-blue-50 rounded-full blur-2xl opacity-60"></div>
+
+        <div className="relative z-10 flex-1 text-center lg:text-left">
+          <h3 className="text-xl font-bold text-slate-900 flex items-center justify-center lg:justify-start gap-2 mb-2">
+            <Siren className="w-6 h-6 text-blue-600" />
+            Local Emergency Assistance
+          </h3>
+          <p className="text-slate-600">
+            Instantly locate the nearest police stations and hospitals to{" "}
+            <span className="font-semibold text-slate-800">
+              {result.location.split(",")[0]}
+            </span>{" "}
+            using Google Maps.
+          </p>
+        </div>
+
+        {/* Buttons Container */}
+        <div className="relative z-10 flex flex-col sm:flex-row gap-4 w-full lg:w-auto mt-4 lg:mt-0 flex-shrink-0">
+          <button
+            onClick={() => openGoogleMaps("Police Station")}
+            className="flex-1 sm:flex-none px-6 py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
+          >
+            <ShieldCheck className="w-5 h-5" />
+            Police
+            <ExternalLink className="w-4 h-4 ml-1 opacity-80" />
+          </button>
+
+          <button
+            onClick={() => openGoogleMaps("Hospital")}
+            className="flex-1 sm:flex-none px-6 py-4 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
+          >
+            <PlusCircle className="w-5 h-5" />
+            Hospital
+            <ExternalLink className="w-4 h-4 ml-1 opacity-80" />
+          </button>
         </div>
       </div>
     </div>

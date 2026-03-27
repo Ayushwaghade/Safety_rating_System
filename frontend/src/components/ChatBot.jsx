@@ -1,5 +1,13 @@
 import React, { useState, useRef, useEffect } from "react";
-import { MessageSquare, X, Send, Bot, User, Loader2 } from "lucide-react";
+import {
+  MessageSquare,
+  X,
+  Send,
+  Bot,
+  User,
+  Loader2,
+  Sparkles,
+} from "lucide-react";
 
 const Chatbot = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -12,6 +20,13 @@ const Chatbot = () => {
   const [inputText, setInputText] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
+  // Pre-created demo questions
+  const suggestedQuestions = [
+    "Which state has the highest crime rate?",
+    "What are the most common crimes against women?",
+    "Show me the statistics for cyber crimes.",
+  ];
+
   // Ref to auto-scroll to the bottom of the chat
   const messagesEndRef = useRef(null);
 
@@ -21,13 +36,12 @@ const Chatbot = () => {
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [messages, isLoading]);
 
-  const handleSend = async (e) => {
-    e.preventDefault();
-    if (!inputText.trim()) return;
-
-    const userMessage = inputText.trim();
+  // Centralized function to send a message (used by both input form and quick replies)
+  const sendMessage = async (textToSubmit) => {
+    const userMessage = textToSubmit.trim();
+    if (!userMessage || isLoading) return;
 
     // Add user message to UI immediately
     setMessages((prev) => [...prev, { text: userMessage, sender: "user" }]);
@@ -59,6 +73,12 @@ const Chatbot = () => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  // Handler for manual typing submission
+  const handleSend = (e) => {
+    e.preventDefault();
+    sendMessage(inputText);
   };
 
   return (
@@ -127,7 +147,6 @@ const Chatbot = () => {
                       : "bg-white border border-slate-200 text-slate-700 rounded-2xl rounded-tl-sm"
                   }`}
                 >
-                  {/* Using whitespace-pre-wrap so Gemini's bullet points and line breaks format correctly */}
                   <div className="whitespace-pre-wrap font-medium leading-relaxed">
                     {msg.text}
                   </div>
@@ -151,6 +170,22 @@ const Chatbot = () => {
             )}
             <div ref={messagesEndRef} />
           </div>
+
+          {/* Suggested Questions (Only show if it's the beginning of the chat) */}
+          {messages.length === 1 && !isLoading && (
+            <div className="px-3 pb-3 bg-slate-50 flex flex-wrap gap-2 justify-end">
+              {suggestedQuestions.map((question, i) => (
+                <button
+                  key={i}
+                  onClick={() => sendMessage(question)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-emerald-200 text-emerald-700 rounded-full text-xs font-semibold hover:bg-emerald-50 hover:border-emerald-300 transition-colors shadow-sm text-left"
+                >
+                  <Sparkles className="w-3 h-3 text-emerald-500" />
+                  {question}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Input Area */}
           <div className="p-3 bg-white border-t border-slate-200">

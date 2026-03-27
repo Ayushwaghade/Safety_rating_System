@@ -10,7 +10,7 @@ import {
 
 import ChartCard from "../components/ChartCard";
 
-const CrimeInsightsPage = ({ onNavigate }) => {
+const CrimeInsightsPage = ({ onNavigate, userToken }) => {
   const [crimeData, setCrimeData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -18,7 +18,13 @@ const CrimeInsightsPage = ({ onNavigate }) => {
   useEffect(() => {
     const fetchInsights = async () => {
       try {
-        const response = await fetch("http://localhost:5000/api/insights");
+        const response = await fetch("http://localhost:5000/api/insights", {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${userToken}`, // <-- This is the magic key!
+          },
+        });
         if (!response.ok) throw new Error("Failed to fetch insights data");
 
         const data = await response.json();

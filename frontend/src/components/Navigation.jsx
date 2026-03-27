@@ -7,6 +7,7 @@ const Navigation = ({
   onNavigate,
   isLoggedIn,
   userName,
+  userRole,
   onLogout,
 }) => {
   const [pendingCount, setPendingCount] = useState(0);
@@ -65,12 +66,17 @@ const Navigation = ({
             >
               Check Safety
             </NavLink>
-            <NavLink
-              onClick={() => onNavigate("insights")}
-              active={currentPage === "insights"}
-            >
-              Crime Insights
-            </NavLink>
+
+            {/* STRICT ROLE CHECK: Only standard users see Crime Insights */}
+            {userRole === "user" && (
+              <NavLink
+                onClick={() => onNavigate("insights")}
+                active={currentPage === "insights"}
+              >
+                Crime Insights
+              </NavLink>
+            )}
+
             <NavLink
               onClick={() => onNavigate("how-it-works")}
               active={currentPage === "how-it-works"}
@@ -98,6 +104,34 @@ const Navigation = ({
                 )}
               </div>
             </NavLink>
+
+            {/* SPECIAL ADMIN LINK */}
+            {userRole === "admin" && (
+              <button
+                onClick={() => onNavigate("admin-dashboard")}
+                className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-colors border ${
+                  currentPage === "admin-dashboard"
+                    ? "bg-slate-800 text-emerald-400 border-slate-700"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200 border-slate-200"
+                }`}
+              >
+                Admin Panel
+              </button>
+            )}
+
+            {/* SPECIAL EMPLOYEE LINK */}
+            {userRole === "employee" && (
+              <button
+                onClick={() => onNavigate("employee-dashboard")}
+                className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-colors border ${
+                  currentPage === "employee-dashboard"
+                    ? "bg-slate-800 text-blue-400 border-slate-700"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200 border-slate-200"
+                }`}
+              >
+                Agent Portal
+              </button>
+            )}
 
             {/* Authentication Section */}
             <div className="pl-6 border-l border-slate-200 flex items-center gap-4">

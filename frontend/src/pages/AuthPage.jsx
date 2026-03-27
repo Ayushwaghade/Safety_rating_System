@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Mail,
   Lock,
@@ -6,6 +6,7 @@ import {
   ChevronRight,
   AlertCircle,
   Loader2,
+  MapPin,
 } from "lucide-react";
 
 const AuthPage = ({ onNavigate, onLogin }) => {
@@ -14,11 +15,40 @@ const AuthPage = ({ onNavigate, onLogin }) => {
   const [error, setError] = useState(null);
   const [successMsg, setSuccessMsg] = useState(null);
 
+  // Dynamic Location State
+  const [locationData, setLocationData] = useState({});
+  const [availableStates, setAvailableStates] = useState([]);
+  const [isLoadingLocations, setIsLoadingLocations] = useState(false);
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
+    state: "", // <-- NEW
+    district: "", // <-- NEW
   });
+
+  // Fetch locations for the dropdowns (Only needed if they are signing up)
+  useEffect(() => {
+    if (isLogin) return;
+
+    const fetchLocations = async () => {
+      setIsLoadingLocations(true);
+      try {
+        const response = await fetch("http://localhost:5000/api/locations");
+        if (response.ok) {
+          const data = await response.json();
+          setLocationData(data);
+          setAvailableStates(Object.keys(data).sort());
+        }
+      } catch (err) {
+        console.error("Error fetching locations:", err);
+      } finally {
+        setIsLoadingLocations(false);
+      }
+    };
+    fetchLocations();
+  }, [isLogin]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -29,7 +59,7 @@ const AuthPage = ({ onNavigate, onLogin }) => {
     const endpoint = isLogin ? "/api/login" : "/api/register";
     const payload = isLogin
       ? { email: formData.email, password: formData.password }
-      : formData;
+      : formData; // Sends the whole form, including state & district
 
     try {
       const response = await fetch(`http://localhost:5000${endpoint}`, {
@@ -45,16 +75,28 @@ const AuthPage = ({ onNavigate, onLogin }) => {
       }
 
       if (isLogin) {
-        // Save token to localStorage and update App state
+        // Save to localStorage
         localStorage.setItem("token", data.token);
         localStorage.setItem("userName", data.name);
-        onLogin(data.name, data.token);
-        onNavigate("rating"); // Redirect to safety check page after login
+        localStorage.setItem("userRole", data.role);
+        localStorage.setItem("userState", data.state); // <-- NEW
+        localStorage.setItem("userDistrict", data.district); // <-- NEW
+
+        // Pass up to App.js
+        onLogin(data.name, data.token, data.role, data.state, data.district);
+
+        // Route correctly
+        if (data.role === "admin") {
+          onNavigate("admin-dashboard");
+        } else if (data.role === "employee") {
+          onNavigate("employee-dashboard");
+        } else {
+          onNavigate("rating");
+        }
       } else {
-        // Registration successful
         setSuccessMsg("Account created successfully! Please log in.");
-        setIsLogin(true); // Switch back to login view
-        setFormData({ ...formData, password: "" }); // Clear password
+        setIsLogin(true);
+        setFormData({ ...formData, password: "" });
       }
     } catch (err) {
       setError(err.message);
@@ -78,28 +120,95 @@ const AuthPage = ({ onNavigate, onLogin }) => {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Only show Name field if registering */}
+          {/* SIGNUP ONLY FIELDS */}
           {!isLogin && (
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Full Name
-              </label>
-              <div className="relative">
-                <User className="absolute left-3 top-3 w-5 h-5 text-slate-400" />
-                <input
-                  required
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) =>
-                    setFormData({ ...formData, name: e.target.value })
-                  }
-                  className="w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
-                  placeholder="John Doe"
-                />
+            <>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Full Name
+                </label>
+                <div className="relative">
+                  <User className="absolute left-3 top-3 w-5 h-5 text-slate-400" />
+                  <input
+                    required
+                    type="text"
+                    value={formData.name}
+                    onChange={(e) =>
+                      setFormData({ ...formData, name: e.target.value })
+                    }
+                    className="w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
+                    placeholder="John Doe"
+                  />
+                </div>
               </div>
-            </div>
+
+              {/* Home State */}
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Home State
+                </label>
+                <div className="relative">
+                  <MapPin className="absolute left-3 top-3 w-5 h-5 text-slate-400" />
+                  <select
+                    required
+                    disabled={isLoadingLocations}
+                    value={formData.state}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        state: e.target.value,
+                        district: "",
+                      })
+                    }
+                    className="w-full pl-10 pr-4 py-3 border rounded-lg appearance-none bg-white focus:ring-2 focus:ring-emerald-500 outline-none transition-all disabled:bg-slate-100 disabled:text-slate-400"
+                  >
+                    <option value="">
+                      {isLoadingLocations ? "Loading..." : "Select State"}
+                    </option>
+                    {availableStates.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Home District */}
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Home District
+                </label>
+                <div className="relative">
+                  <MapPin className="absolute left-3 top-3 w-5 h-5 text-slate-400" />
+                  <select
+                    required
+                    disabled={!formData.state || isLoadingLocations}
+                    value={formData.district}
+                    onChange={(e) =>
+                      setFormData({ ...formData, district: e.target.value })
+                    }
+                    className="w-full pl-10 pr-4 py-3 border rounded-lg appearance-none bg-white focus:ring-2 focus:ring-emerald-500 outline-none transition-all disabled:bg-slate-100 disabled:text-slate-400"
+                  >
+                    <option value="">
+                      {formData.state
+                        ? "Select District"
+                        : "Select State First"}
+                    </option>
+                    {formData.state &&
+                      locationData[formData.state] &&
+                      locationData[formData.state].map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              </div>
+            </>
           )}
 
+          {/* ALWAYS VISIBLE FIELDS */}
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
               Email Address
@@ -144,7 +253,6 @@ const AuthPage = ({ onNavigate, onLogin }) => {
               <AlertCircle className="w-4 h-4" /> {error}
             </div>
           )}
-
           {successMsg && (
             <div className="p-3 bg-emerald-50 text-emerald-700 rounded-lg text-sm font-medium">
               {successMsg}

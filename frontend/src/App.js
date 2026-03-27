@@ -9,39 +9,69 @@ import CrimeInsightsPage from "./pages/CrimeInsightsPage";
 import HowItWorksPage from "./pages/HowItWorksPage";
 import FeedbackPage from "./pages/FeedbackPage";
 import AboutPage from "./pages/AboutPage";
-import AuthPage from "./pages/AuthPage"; // <-- 1. Import Auth Page
+import AuthPage from "./pages/AuthPage";
+import AdminDashboard from "./pages/AdminDashboard";
+import EmployeeDashboard from "./pages/EmployeeDashboard";
 import Chatbot from "./components/ChatBot";
 
 const App = () => {
   const [currentPage, setCurrentPage] = useState("landing");
   const [safetyResult, setSafetyResult] = useState(null);
 
-  // 2. Add Authentication State
+  // Authentication, Role, and Location State
   const [userToken, setUserToken] = useState(
     localStorage.getItem("token") || null
   );
   const [userName, setUserName] = useState(
     localStorage.getItem("userName") || null
   );
+  const [userRole, setUserRole] = useState(
+    localStorage.getItem("userRole") || "user"
+  );
+  const [userState, setUserState] = useState(
+    localStorage.getItem("userState") || ""
+  );
+  const [userDistrict, setUserDistrict] = useState(
+    localStorage.getItem("userDistrict") || ""
+  );
 
-  // 3. Handlers for Login and Logout
-  const handleLogin = (name, token) => {
+  // ==========================================
+  // THE FIX: Scroll to top on page change
+  // ==========================================
+  useEffect(() => {
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth", // Gives it a nice, fluid glide to the top
+    });
+  }, [currentPage]);
+  // ==========================================
+
+  // Handlers for Login and Logout
+  const handleLogin = (name, token, role, state, district) => {
     setUserName(name);
     setUserToken(token);
+    setUserRole(role);
+    setUserState(state);
+    setUserDistrict(district);
   };
 
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("userName");
+    localStorage.removeItem("userRole");
+    localStorage.removeItem("userState");
+    localStorage.removeItem("userDistrict");
     setUserToken(null);
     setUserName(null);
-    setCurrentPage("landing"); // Send back to home page after logging out
+    setUserRole("user");
+    setUserState("");
+    setUserDistrict("");
+    setCurrentPage("landing");
   };
 
   const renderPage = () => {
     switch (currentPage) {
       case "rating":
-        // Pass the token so the page can make authenticated API calls!
         return (
           <SafetyRatingPage
             onNavigate={setCurrentPage}
@@ -51,8 +81,19 @@ const App = () => {
         );
       case "result":
         return <ResultPage result={safetyResult} onNavigate={setCurrentPage} />;
+
       case "insights":
-        return <CrimeInsightsPage onNavigate={setCurrentPage} />;
+        if (userRole === "user" && userToken) {
+          return (
+            <CrimeInsightsPage
+              onNavigate={setCurrentPage}
+              userToken={userToken}
+            />
+          );
+        } else {
+          return <AuthPage onNavigate={setCurrentPage} onLogin={handleLogin} />;
+        }
+
       case "how-it-works":
         return <HowItWorksPage onNavigate={setCurrentPage} />;
       case "feedback":
@@ -62,21 +103,40 @@ const App = () => {
       case "about":
         return <AboutPage onNavigate={setCurrentPage} />;
       case "auth":
-        // Render the Auth Page
         return <AuthPage onNavigate={setCurrentPage} onLogin={handleLogin} />;
+
+      case "admin-dashboard":
+        return (
+          <AdminDashboard
+            onNavigate={setCurrentPage}
+            userToken={userToken}
+            userRole={userRole}
+          />
+        );
+
+      case "employee-dashboard":
+        return (
+          <EmployeeDashboard
+            onNavigate={setCurrentPage}
+            userToken={userToken}
+            userRole={userRole}
+          />
+        );
+
       default:
         return <LandingPage onNavigate={setCurrentPage} />;
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50 relative">
       <Navigation
         currentPage={currentPage}
         onNavigate={setCurrentPage}
-        isLoggedIn={!!userToken} // Pass auth status to Nav
-        userName={userName} // Pass user name to Nav
-        onLogout={handleLogout} // Pass logout function to Nav
+        isLoggedIn={!!userToken}
+        userName={userName}
+        userRole={userRole}
+        onLogout={handleLogout}
       />
       {renderPage()}
       <Footer onNavigate={setCurrentPage} />
